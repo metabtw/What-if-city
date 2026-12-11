@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5ee">
+<title>WhatIf City</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+  body { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, #e6ede1 0%, #dbe6dc 68%, #d4e1d6 100%); color: #22473c; font-family: system-ui, sans-serif; }
+  body::before { content: ""; position: fixed; inset: 0; background-image: radial-gradient(#55776743 0.65px, transparent 0.65px); background-size: 17px 17px; mask-image: radial-gradient(ellipse, transparent 12%, #000 80%); pointer-events: none; }
+  #frame { position: relative; width: min(100vw, calc(100dvh * 450 / 880), 480px); aspect-ratio: 450 / 880; background: #f3f5ee; overflow: hidden; }
+  #canvas { width: 100% !important; height: 100% !important; display: block; outline: none; touch-action: none; }
+  #status { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; background: #f3f5ee; text-align: center; padding: 24px; }
+  #status[hidden] { display: none; }
+  #status strong { font-size: 26px; letter-spacing: -0.04em; }
+  #status progress { width: 150px; height: 6px; accent-color: #246554; }
+  @media (min-width: 580px) {
+    #frame { width: min(480px, calc((100dvh - 24px) * 450 / 880)); border-radius: 19px; outline: 1px solid #b7c7b9; box-shadow: 0 16px 60px #2b51492e; }
+  }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<main id="frame">
+ <canvas id="canvas" width="450" height="880" tabindex="0" aria-label="WhatIf City game"></canvas>
+ <div id="status" role="status"><strong>WhatIf City</strong><span>Loading the city…</span><progress></progress></div>
+</main>
+<script src="$GODOT_URL"></script>
+<script>
+const status = document.querySelector('#status');
+const canvas = document.querySelector('#canvas');
+const frame = document.querySelector('#frame');
+const sizeCanvas = () => {
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(frame.clientWidth * ratio);
+  canvas.height = Math.round(frame.clientHeight * ratio);
+};
+sizeCanvas();
+new ResizeObserver(sizeCanvas).observe(frame);
+const game = new Engine($GODOT_CONFIG);
+game.startGame({
+ canvas,
+ onProgress(current, total) {
+   const progress = status.querySelector('progress');
+   if (total > 0) { progress.max = total; progress.value = current; }
+ }
+}).then(() => {
+  status.hidden = true;
+  canvas.focus();
+  game.installServiceWorker().catch(() => {});
+})
+.catch(error => {
+  status.querySelector('span').textContent = String(error?.message ?? error);
+  status.querySelector('progress').hidden = true;
+});
+</script>
+<script src="capture.js"></script>
+</body>
+</html>
